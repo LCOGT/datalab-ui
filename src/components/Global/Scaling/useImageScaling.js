@@ -1,7 +1,9 @@
-import { computed, markRaw, onUnmounted, ref } from 'vue'
+import { computed, markRaw, onUnmounted, ref, watch } from 'vue'
 import { useConfigurationStore } from '@/stores/configuration'
 import { fetchApiCall } from '@/utils/api'
 import { loadImage } from '@/utils/common'
+// Shared with the worker, which loads the same file from public/ with importScripts
+import MidtonesStretch from '../../../../public/midtonesStretch.js'
 
 const MAX_IMAGE_DIMENSION = 1024
 
@@ -19,6 +21,24 @@ function useImageScaling() {
   let workerProcessing = false
   let nextScale = null
   let objectUrl = ''
+
+  // The stretch the user picked, 'zscale' or 'midtones', and their midtones settings.
+  // Both are kept when the image changes.
+  const scalingMode = ref('zscale')
+  const midtonesSettings = ref({ ...MidtonesStretch.DEFAULTS })
+  let scalePoints = null
+  const midtonesMeasurements = computed(() => rawData.value?.midtones ?? null)
+  const midtonesParams = computed(() => {
+    const stats = midtonesMeasurements.value
+    return stats ? MidtonesStretch.stretchParams(stats, stats.sky, midtonesSettings.value) : null
+  })
+  // Each returns null until its stretch can be drawn
+  const stretchParams = {
+    zscale: () => scalePoints,
+    midtones: () => midtonesParams.value,
+  }
+  // The stretch actually drawn. Midtones needs measurements from the server; without them zscale is drawn instead.
+  const activeStretch = computed(() => scalingMode.value === 'midtones' && midtonesParams.value ? 'midtones' : 'zscale')
 
   const imageScaleReady = computed(() => imageWidth.value && imageHeight.value && rawData.value && zmin.value != null && zmax.value != null)
   const histogram = computed(() => rawData.value.histogram)
@@ -44,6 +64,7 @@ function useImageScaling() {
     imageScaleLoading.value = false
     workerProcessing = false
     nextScale = null
+    scalePoints = null
   }
 
   async function loadImageDimensions(url) {
@@ -64,6 +85,10 @@ function useImageScaling() {
     })
 
     response.data = markRaw(response.data)
+    // A white point set by hand is in this image's pixel values, so it does not carry over to the next image
+    if (midtonesSettings.value.whiteValue != null) {
+      midtonesSettings.value = { ...midtonesSettings.value, white: 100, whiteValue: null }
+    }
     rawData.value = response
     zmin.value = response.zmin
     zmax.value = response.zmax
@@ -83,18 +108,34 @@ function useImageScaling() {
       imageData: JSON.parse(JSON.stringify(rawData.value)),
     }, [offscreen])
     scalerReady.value = true
+    redraw()
+  }
+
+  function redraw() {
+    const params = stretchParams[activeStretch.value]()
+    if (!params) return
+
+    nextScale = { stretch: activeStretch.value, params }
+    processNextScale()
   }
 
   function updateScaling(min, max) {
-    nextScale = [min, max]
-    processNextScale()
+    scalePoints = [min, max]
+    redraw()
   }
+
+  function setScalingMode(mode) {
+    scalingMode.value = mode
+    redraw()
+  }
+
+  watch(midtonesParams, redraw)
 
   function processNextScale() {
     if (!nextScale || workerProcessing || !worker) return
 
     workerProcessing = true
-    worker.postMessage({ scalePoints: [...nextScale] })
+    worker.postMessage(nextScale)
     nextScale = null
   }
 
@@ -145,6 +186,12 @@ function useImageScaling() {
     loadScaledImage,
     resetImageScaling,
     updateScaling,
+    scalingMode,
+    activeStretch,
+    midtonesSettings,
+    midtonesMeasurements,
+    midtonesParams,
+    setScalingMode,
   }
 }
 

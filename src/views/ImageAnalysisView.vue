@@ -7,6 +7,7 @@ import { useUserDataStore } from '@/stores/userData'
 import FilterBadge from '@/components/Global/FilterBadge.vue'
 import NonLinearSlider from '@/components/Global/NonLinearSlider.vue'
 import HistogramSlider from '@/components/Global/Scaling/HistogramSlider.vue'
+import MidtonesControls from '@/components/Global/Scaling/MidtonesControls.vue'
 import { useImageScaling } from '@/components/Global/Scaling/useImageScaling'
 import ImageDownloadMenu from '@/components/Global/ImageDownloadMenu.vue'
 import FitsHeaderTable from '@/components/Analysis/FitsHeaderTable.vue'
@@ -59,6 +60,12 @@ const {
   loadScaledImage,
   resetImageScaling,
   updateScaling: updateImageScaling,
+  scalingMode,
+  activeStretch,
+  midtonesSettings,
+  midtonesMeasurements,
+  midtonesParams,
+  setScalingMode,
 } = useImageScaling()
 
 const filteredCatalog = computed(() => {
@@ -578,7 +585,30 @@ async function onModeChange(val) {
             class="side-panel-item"
             rounded
           >
+            <v-btn-toggle
+              v-if="midtonesMeasurements"
+              :model-value="scalingMode"
+              class="scaling-mode-toggle mb-3"
+              density="compact"
+              mandatory
+              rounded="lg"
+              @update:model-value="setScalingMode"
+            >
+              <v-btn value="zscale">
+                Z-Scale
+              </v-btn>
+              <v-btn value="midtones">
+                Midtones
+              </v-btn>
+            </v-btn-toggle>
+            <midtones-controls
+              v-if="activeStretch === 'midtones'"
+              v-model="midtonesSettings"
+              :measurements="midtonesMeasurements"
+              :params="midtonesParams"
+            />
             <histogram-slider
+              v-show="activeStretch !== 'midtones'"
               :histogram="histogram"
               :bins="bins"
               :max-value="maxPixelValue"
@@ -634,11 +664,13 @@ async function onModeChange(val) {
   pointer-events: auto;
   box-shadow: 0 2px 8px rgba(0,0,0,0.07);
 }
-.mode-toggle :deep(.v-btn) {
+.mode-toggle :deep(.v-btn),
+.scaling-mode-toggle :deep(.v-btn) {
   background-color: var(--secondary-background);
   color: var(--text);
 }
-.mode-toggle :deep(.v-btn--active) {
+.mode-toggle :deep(.v-btn--active),
+.scaling-mode-toggle :deep(.v-btn--active) {
   background-color: var(--primary-interactive);
   color: var(--text);
 }
