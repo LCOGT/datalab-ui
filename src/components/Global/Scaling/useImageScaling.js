@@ -72,8 +72,9 @@ function useImageScaling() {
   function createWorker() {
     worker = new Worker('drawImageWorker.js')
     const canvas = document.createElement('canvas')
-    canvas.width = imageWidth.value
-    canvas.height = imageHeight.value
+    // The canvas must match the raw data's shape, which the backend resizes to a square, or the rows shear
+    canvas.width = rawData.value.width
+    canvas.height = rawData.value.height
     const offscreen = canvas.transferControlToOffscreen()
 
     worker.onmessage = handleWorkerMessage
