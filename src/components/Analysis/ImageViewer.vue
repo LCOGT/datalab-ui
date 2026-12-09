@@ -290,6 +290,8 @@ function requestLineProfile(latLngs) {
 // When we get the catalog data this creates a layer of circles on the map
 function createCatalogLayer(){
   if (!imageMap || !Array.isArray(props.catalog) || !props.catalog.length) {
+    // empty catalog: clear any markers already drawn
+    catalogLayerGroup?.clearLayers()
     return
   }
 
