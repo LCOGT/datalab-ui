@@ -155,8 +155,8 @@ function buildTicks(axis) {
   axis.ticks = kept.map((label) => ({ value: axisFraction(fromLabel(label)) }))
 }
 
-// Draws what Chart.js has no element for: the grey ramp, the black, sky and white markers with their labels,
-// and the handles
+// Custom additions that we don't get with chart.js out of the box: the grey ramp, the black, sky and white
+// markers with their labels, and the handles
 const markersPlugin = {
   id: 'midtonesMarkers',
   afterDatasetsDraw(chart) {
@@ -323,6 +323,9 @@ function createChart() {
           type: 'linear',
           min: 0,
           max: 1,
+          // Chart.js adds empty space at both ends of an axis that has bars on it. Turned off so the curve
+          // and the grey ramp reach the edges.
+          offset: false,
           afterBuildTicks: buildTicks,
           border: { display: false },
           ticks: {
