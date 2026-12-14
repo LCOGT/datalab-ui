@@ -47,10 +47,9 @@ const isDefault = computed(() => Object.keys(MidtonesStretch.DEFAULTS).every(
 ))
 
 const readout = computed(() => [
-  { label: 'Noise', value: formatNumber(props.measurements.noise) },
-  { label: 'Sky', value: formatNumber(props.measurements.sky) },
-  { label: 'Black', value: formatNumber(props.params.black) },
-  { label: 'White', value: formatNumber(props.params.white) },
+  { label: 'Sky', value: formatNumber(props.measurements.sky), unit: 'counts' },
+  { label: 'Black', value: formatNumber(props.params.black), unit: 'counts' },
+  { label: 'White', value: formatNumber(props.params.white), unit: 'counts' },
   { label: 'Midtone', value: formatNumber(props.params.midtone) },
 ])
 
@@ -140,7 +139,13 @@ function reset() {
         class="readout-item"
       >
         <span class="readout-label">{{ item.label }}</span>
-        <span>{{ item.value }}</span>
+        <span>
+          {{ item.value }}
+          <span
+            v-if="item.unit"
+            class="readout-unit"
+          >{{ item.unit }}</span>
+        </span>
       </div>
     </div>
     <div
@@ -170,6 +175,10 @@ function reset() {
 .readout-item {
   display: flex;
   flex-direction: column;
+}
+.readout-unit {
+  font-size: 0.8rem;
+  color: var(--disabled-text);
 }
 .readout-label {
   font-size: 0.8rem;
