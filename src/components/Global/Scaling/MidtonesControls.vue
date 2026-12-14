@@ -46,15 +46,20 @@ const isDefault = computed(() => Object.keys(MidtonesStretch.DEFAULTS).every(
   (key) => props.modelValue[key] === MidtonesStretch.DEFAULTS[key]
 ))
 
-const readout = computed(() => [
-  { label: 'Sky', value: formatNumber(props.measurements.sky), unit: 'counts' },
-  { label: 'Black', value: formatNumber(props.params.black), unit: 'counts' },
-  { label: 'White', value: formatNumber(props.params.white), unit: 'counts' },
-  { label: 'Midtone', value: formatNumber(props.params.midtone) },
-])
+const readout = computed(() => {
+  const { black, white, midtone } = props.params
+  // The midtone is the fraction of the way from black to white that is displayed as 50% grey
+  const midGrey = black + midtone * (white - black)
+  return [
+    { label: 'Black', value: black },
+    { label: 'Sky', value: props.measurements.sky },
+    { label: 'Mid-grey', value: midGrey },
+    { label: 'White', value: white },
+  ]
+})
 
 function formatNumber(value) {
-  return Number(value).toLocaleString('en-US', { maximumSignificantDigits: 5 })
+  return Number(value).toLocaleString('en-US', { maximumFractionDigits: 0 })
 }
 
 function set(key, value) {
@@ -140,11 +145,8 @@ function reset() {
       >
         <span class="readout-label">{{ item.label }}</span>
         <span>
-          {{ item.value }}
-          <span
-            v-if="item.unit"
-            class="readout-unit"
-          >{{ item.unit }}</span>
+          {{ formatNumber(item.value) }}
+          <span class="readout-unit">counts</span>
         </span>
       </div>
     </div>
