@@ -65,7 +65,6 @@ const {
   midtonesSettings,
   midtonesMeasurements,
   midtonesParams,
-  setScalingMode,
 } = useImageScaling()
 
 const filteredCatalog = computed(() => {
@@ -367,6 +366,7 @@ async function onModeChange(val) {
         :enable-scaled-download="isFitsImage"
         :z-min="zmin"
         :z-max="zmax"
+        :midtones="activeStretch === 'midtones' ? midtonesParams : null"
         @analysis-action="requestAnalysis"
       />
       <v-btn
@@ -587,12 +587,11 @@ async function onModeChange(val) {
           >
             <v-btn-toggle
               v-if="midtonesMeasurements"
-              :model-value="scalingMode"
+              v-model="scalingMode"
               class="scaling-mode-toggle mb-3"
               density="compact"
               mandatory
               rounded="lg"
-              @update:model-value="setScalingMode"
             >
               <v-btn value="zscale">
                 Z-Scale

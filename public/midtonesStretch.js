@@ -20,23 +20,23 @@ var MidtonesStretch = (() => {
 
   /**
    * Calculates the black point, white point and midtone for an image.
-   * stats: the server's measurements of the image, { noise, max, whites }
-   * sky: the sky background level, also measured by the server
+   * stats: the server's measurements of the image, { noise, sky, max, whites }
    * settings: the user's choices, as in DEFAULTS
    */
-  function stretchParams(stats, sky, settings) {
-    const black = sky - settings.clip * stats.noise
+  function stretchParams(stats, settings) {
+    const black = stats.sky - settings.clip * stats.noise
     const white = settings.whiteValue != null ? settings.whiteValue
       : settings.white >= 100 ? stats.max : stats.whites[settings.white]
     const span = white - black
     const valid = stats.noise > 0 && span > 0
-    const midtone = valid ? mtf(settings.target, (sky - black) / span) : 0.5
-    return { sky, noise: stats.noise, black, white, span, midtone, valid }
+    const midtone = valid ? mtf(settings.target, (stats.sky - black) / span) : 0.5
+    return { black, white, span, midtone, valid }
   }
 
   /** Stretch raw pixel values to 8 bits. */
-  function stretchToGray(data, params, out = new Uint8Array(data.length)) {
-    if (!params.valid) { out.fill(0); return out }
+  function stretchToGray(data, params) {
+    const out = new Uint8Array(data.length)
+    if (!params.valid) return out
     const { black, span, midtone } = params
     const a = midtone - 1, b = 2 * midtone - 1
     for (let i = 0; i < data.length; i++) {

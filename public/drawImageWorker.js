@@ -5,7 +5,6 @@ let hasCanvas = false
 
 /* global importScripts, MidtonesStretch */
 importScripts('midtonesStretch.js')
-var grayBuffer = null
 
 const renderers = { zscale: processScalePoints, midtones: processMidtones }
 // The last stretch the page asked for. Saved because the request can arrive before the image is loaded.
@@ -67,15 +66,15 @@ function tryProcessStretch() {
 }
 
 async function processMidtones(params) {
-  grayBuffer = MidtonesStretch.stretchToGray(imageData.data, params, grayBuffer || undefined)
+  const gray = MidtonesStretch.stretchToGray(imageData.data, params)
   const outputImageData = outputImage.data
 
-  for (let i = 0; i < grayBuffer.length; i++) {
+  for (let i = 0; i < gray.length; i++) {
     const j = i * 4
 
-    outputImageData[j] = grayBuffer[i]
-    outputImageData[j + 1] = grayBuffer[i]
-    outputImageData[j + 2] = grayBuffer[i]
+    outputImageData[j] = gray[i]
+    outputImageData[j + 1] = gray[i]
+    outputImageData[j + 2] = gray[i]
     outputImageData[j + 3] = 255
   }
 

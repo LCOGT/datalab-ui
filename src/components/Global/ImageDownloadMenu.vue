@@ -36,6 +36,11 @@ const props = defineProps({
     type: Number,
     default: null,
   },
+  // { black, white, midtone } when the image is displayed with the midtones stretch, otherwise null
+  midtones: {
+    type: Object,
+    default: null,
+  },
   speedDialLocation: {
     type: String,
     required: false,
@@ -108,7 +113,7 @@ function downloadFile(file, filename, fileType='file'){
         key="4"
         class="file-download"
         text="Scaled .JPG"
-        @click="$emit('analysisAction', 'get-jpg', {'basename': props.imageName, 'zmin': props.zMin, 'zmax': props.zMax}, downloadBase64File)"
+        @click="$emit('analysisAction', 'get-jpg', {'basename': props.imageName, 'zmin': props.zMin, 'zmax': props.zMax, 'midtones': props.midtones}, downloadBase64File)"
       />
     </template>
   </v-speed-dial>

@@ -30,13 +30,8 @@ function useImageScaling() {
   const midtonesMeasurements = computed(() => rawData.value?.midtones ?? null)
   const midtonesParams = computed(() => {
     const stats = midtonesMeasurements.value
-    return stats ? MidtonesStretch.stretchParams(stats, stats.sky, midtonesSettings.value) : null
+    return stats ? MidtonesStretch.stretchParams(stats, midtonesSettings.value) : null
   })
-  // Each returns null until its stretch can be drawn
-  const stretchParams = {
-    zscale: () => scalePoints,
-    midtones: () => midtonesParams.value,
-  }
   // The stretch actually drawn. Midtones needs measurements from the server; without them zscale is drawn instead.
   const activeStretch = computed(() => scalingMode.value === 'midtones' && midtonesParams.value ? 'midtones' : 'zscale')
 
@@ -112,7 +107,7 @@ function useImageScaling() {
   }
 
   function redraw() {
-    const params = stretchParams[activeStretch.value]()
+    const params = activeStretch.value === 'midtones' ? midtonesParams.value : scalePoints
     if (!params) return
 
     nextScale = { stretch: activeStretch.value, params }
@@ -124,12 +119,7 @@ function useImageScaling() {
     redraw()
   }
 
-  function setScalingMode(mode) {
-    scalingMode.value = mode
-    redraw()
-  }
-
-  watch(midtonesParams, redraw)
+  watch([activeStretch, midtonesParams], redraw)
 
   function processNextScale() {
     if (!nextScale || workerProcessing || !worker) return
@@ -191,7 +181,6 @@ function useImageScaling() {
     midtonesSettings,
     midtonesMeasurements,
     midtonesParams,
-    setScalingMode,
   }
 }
 
