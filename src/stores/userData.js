@@ -18,6 +18,8 @@ export const useUserDataStore = defineStore('userData', {
       coordsToggle: true,
       catalogToggle: true,
       imageDisplayMode: 'Analysis Mode',
+      imageScalingMode: 'zscale',
+      midtonesSettings: {},
       activeSessionId: ''
     }
   },

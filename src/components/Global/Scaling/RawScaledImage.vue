@@ -59,7 +59,7 @@ onUnmounted(() => {
 watch(
   () => props.scalePoints, _.debounce(() => {
     // This triggers the web worker to recompute and redraw the scaled image to screen
-    worker.postMessage({ scalePoints: structuredClone(props.scalePoints)})
+    worker.postMessage({ stretch: 'zscale', params: structuredClone(props.scalePoints) })
   }, 25),
   { immediate: false }
 )

@@ -1,7 +1,14 @@
 // This web worker is used to apply scaling and draw a single channel image offscreen.
-var canvas, context, imageData, sharedArrayBuffer, sharedArray, gammaTable, outputImage, scalePointMessage
+var canvas, context, imageData, sharedArrayBuffer, sharedArray, gammaTable, outputImage
 let hasImageData = false
 let hasCanvas = false
+
+/* global importScripts, MidtonesStretch */
+importScripts('midtonesStretch.js')
+
+const renderers = { zscale: processScalePoints, midtones: processMidtones }
+// The last stretch the page asked for. Saved because the request can arrive before the image is loaded.
+var stretchMessage = null
  
 /**
  * Web workers function a little differently in that onmessage is always called
@@ -44,17 +51,37 @@ onmessage = function(job) {
     hasImageData = true
   }
 
-  if (payload.scalePoints) {
-    scalePointMessage = payload.scalePoints
+  // { stretch, params }: params are the two scale points for 'zscale', or black, white and midtone for 'midtones'
+  if (payload.stretch in renderers) {
+    stretchMessage = { stretch: payload.stretch, params: payload.params }
   }
 
-  tryProcessScalePoints()
+  tryProcessStretch()
 }
 
-function tryProcessScalePoints() {
-  if(hasImageData && hasCanvas && Array.isArray(scalePointMessage)) {
-    processScalePoints(scalePointMessage)
+function tryProcessStretch() {
+  if(hasImageData && hasCanvas && stretchMessage) {
+    renderers[stretchMessage.stretch](stretchMessage.params)
   }
+}
+
+async function processMidtones(params) {
+  const gray = MidtonesStretch.stretchToGray(imageData.data, params)
+  const outputImageData = outputImage.data
+
+  for (let i = 0; i < gray.length; i++) {
+    const j = i * 4
+
+    outputImageData[j] = gray[i]
+    outputImageData[j + 1] = gray[i]
+    outputImageData[j + 2] = gray[i]
+    outputImageData[j + 3] = 255
+  }
+
+  context.putImageData(outputImage, 0, 0)
+
+  const blob = await canvas.convertToBlob()
+  postMessage({ blob: blob})
 }
 
 async function processScalePoints(scalePoints) {
