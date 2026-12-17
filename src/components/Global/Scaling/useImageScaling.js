@@ -23,7 +23,7 @@ function useImageScaling() {
   let objectUrl = ''
 
   // The stretch the user picked, 'zscale' or 'midtones', and their midtones settings.
-  // Both are kept when the image changes.
+  // Loading another image keeps both.
   const scalingMode = ref('zscale')
   const midtonesSettings = ref({ ...MidtonesStretch.DEFAULTS })
   let scalePoints = null

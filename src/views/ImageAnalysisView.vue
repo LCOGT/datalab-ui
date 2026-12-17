@@ -66,6 +66,8 @@ const {
   midtonesMeasurements,
   midtonesParams,
 } = useImageScaling()
+scalingMode.value = userDataStore.imageScalingMode
+midtonesSettings.value = { ...midtonesSettings.value, ...userDataStore.midtonesSettings }
 
 const filteredCatalog = computed(() => {
   if (!userDataStore.catalogToggle) {
@@ -119,6 +121,11 @@ watch(() => props.image, async (image) => {
   if (!image?.basename) return
 
   await loadActiveImage(image)
+})
+
+watch([scalingMode, midtonesSettings], ([mode, settings]) => {
+  userDataStore.imageScalingMode = mode
+  userDataStore.midtonesSettings = settings
 })
 
 watch(selectedMode, (mode) => {
@@ -607,7 +614,7 @@ async function onModeChange(val) {
               :params="midtonesParams"
             />
             <histogram-slider
-              v-show="activeStretch !== 'midtones'"
+              v-show="activeStretch === 'zscale'"
               :histogram="histogram"
               :bins="bins"
               :max-value="maxPixelValue"
